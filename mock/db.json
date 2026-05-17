@@ -1,0 +1,342 @@
+{
+  "users": [
+    {
+      "id": "u1",
+      "name": "Alex Rivera",
+      "username": "alex_rivera",
+      "email": "alex@demo.com",
+      "password": "Demo@1234",
+      "avatar": "https://i.pravatar.cc/150?img=11",
+      "bio": "Photographer & traveller 📸 | Capturing moments one frame at a time",
+      "website": "https://alexrivera.co",
+      "followersCount": 2840,
+      "followingCount": 313,
+      "postsCount": 3
+    },
+    {
+      "id": "u2",
+      "name": "Priya Sharma",
+      "username": "priya.sharma",
+      "email": "priya@demo.com",
+      "password": "Demo@1234",
+      "avatar": "https://i.pravatar.cc/150?img=5",
+      "bio": "Design · Coffee · Books ☕ | UI/UX at @DesignCo",
+      "website": "https://priya.design",
+      "followersCount": 5120,
+      "followingCount": 489,
+      "postsCount": 2
+    },
+    {
+      "id": "u3",
+      "name": "Marcus Chen",
+      "username": "marcus_chen",
+      "email": "marcus@demo.com",
+      "password": "Demo@1234",
+      "avatar": "https://i.pravatar.cc/150?img=8",
+      "bio": "Frontend dev 💻 | React & TypeScript enthusiast | Open source ❤️",
+      "website": "https://marcuschen.dev",
+      "followersCount": 1351,
+      "followingCount": 210,
+      "postsCount": 1
+    },
+    {
+      "id": "u4",
+      "name": "Sofia Patel",
+      "username": "sofia.patel",
+      "email": "sofia@demo.com",
+      "password": "Demo@1234",
+      "avatar": "https://i.pravatar.cc/150?img=47",
+      "bio": "Food blogger 🍜 | Mumbai → London | New post every Sunday",
+      "website": "",
+      "followersCount": 8900,
+      "followingCount": 543,
+      "postsCount": 1
+    },
+    {
+      "id": "u5",
+      "name": "Jake Morrison",
+      "username": "jakemorrison",
+      "email": "jake@demo.com",
+      "password": "Demo@1234",
+      "avatar": "https://i.pravatar.cc/150?img=15",
+      "bio": "Surfer 🏄 | Adventure seeker | Based in California",
+      "website": "",
+      "followersCount": 3210,
+      "followingCount": 198,
+      "postsCount": 2
+    },
+    {
+      "id": "u1779018793190",
+      "name": "Rishav Kumar",
+      "email": "rishavkumar@gmail.com",
+      "username": "rishav_kumar",
+      "password": "hashed",
+      "avatar": "https://i.pravatar.cc/150?u=rishav_kumar",
+      "bio": "",
+      "website": "",
+      "followersCount": 0,
+      "followingCount": 0,
+      "postsCount": 0
+    }
+  ],
+  "posts": [
+    {
+      "id": "p1",
+      "authorId": "u2",
+      "image": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Golden hour never disappoints ✨ Some days the light just does all the work for you.",
+      "hashtags": [
+        "GoldenHour",
+        "Photography",
+        "Portrait"
+      ],
+      "likes": 342,
+      "comments": 18,
+      "privacy": "public",
+      "createdAt": "2026-05-17T10:30:00Z"
+    },
+    {
+      "id": "p2",
+      "authorId": "u3",
+      "image": "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1000&q=80",
+      "caption": "New setup, new energy 💻🔥 Three monitors and a mechanical keyboard — ready for anything.",
+      "hashtags": [
+        "WorkFromHome",
+        "TechLife",
+        "DeveloperLife"
+      ],
+      "likes": 215,
+      "comments": 31,
+      "privacy": "public",
+      "createdAt": "2026-05-16T14:20:00Z"
+    },
+    {
+      "id": "p3",
+      "authorId": "u4",
+      "image": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Sunday brunch hits different when the view is this good 🍳 Recipe drops tomorrow!",
+      "hashtags": [
+        "FoodPhotography",
+        "Brunch",
+        "SundayVibes"
+      ],
+      "likes": 891,
+      "comments": 74,
+      "privacy": "public",
+      "createdAt": "2026-05-16T09:45:00Z"
+    },
+    {
+      "id": "p4",
+      "authorId": "u5",
+      "image": "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=1000&q=80",
+      "caption": "The ocean has a way of washing everything away 🌊 Best morning session of the year.",
+      "hashtags": [
+        "Ocean",
+        "Surfing",
+        "Adventure"
+      ],
+      "likes": 1203,
+      "comments": 55,
+      "privacy": "public",
+      "createdAt": "2026-05-15T17:00:00Z"
+    },
+    {
+      "id": "p5",
+      "authorId": "u1",
+      "image": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Weekend vibes loading... 😎 Sometimes you just need a day with zero plans.",
+      "hashtags": [
+        "Weekend",
+        "Vibes",
+        "Lifestyle"
+      ],
+      "likes": 487,
+      "comments": 22,
+      "privacy": "public",
+      "createdAt": "2026-05-14T11:10:00Z"
+    },
+    {
+      "id": "p6",
+      "authorId": "u2",
+      "image": "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Behind every great design is a great team 🎨 Proud of what we shipped this week.",
+      "hashtags": [
+        "Design",
+        "Creative",
+        "TeamWork"
+      ],
+      "likes": 634,
+      "comments": 42,
+      "privacy": "public",
+      "createdAt": "2026-05-13T08:30:00Z"
+    },
+    {
+      "id": "p7",
+      "authorId": "u1",
+      "image": "https://images.unsplash.com/photo-1487546331507-fcf8a5d27ab3?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Mountain air hits different at 3000m 🏔️ Worth every step of the climb.",
+      "hashtags": [
+        "Mountains",
+        "Hiking",
+        "Nature"
+      ],
+      "likes": 1540,
+      "comments": 89,
+      "privacy": "public",
+      "createdAt": "2026-05-12T06:15:00Z"
+    },
+    {
+      "id": "p8",
+      "authorId": "u1",
+      "image": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1000&q=80",
+      "caption": "City lights and coffee ☕ Found this hidden rooftop spot — not sharing the address 😂",
+      "hashtags": [
+        "CityLife",
+        "Coffee",
+        "Rooftop"
+      ],
+      "likes": 298,
+      "comments": 14,
+      "privacy": "followers",
+      "createdAt": "2026-05-11T19:45:00Z"
+    },
+    {
+      "id": "p9",
+      "authorId": "u5",
+      "image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Sunsets from the pier never get old 🌅 Nature's free therapy.",
+      "hashtags": [
+        "Sunset",
+        "Pier",
+        "GoldenHour"
+      ],
+      "likes": 762,
+      "comments": 33,
+      "privacy": "public",
+      "createdAt": "2026-05-10T18:00:00Z"
+    }
+  ],
+  "likes": [],
+  "follows": [
+    {
+      "id": "f1",
+      "followerId": "u1",
+      "followingId": "u2"
+    },
+    {
+      "id": "f2",
+      "followerId": "u1",
+      "followingId": "u4"
+    },
+    {
+      "id": "f3",
+      "followerId": "u1",
+      "followingId": "u5"
+    },
+    {
+      "id": "f4",
+      "followerId": "u2",
+      "followingId": "u1"
+    },
+    {
+      "id": "f5",
+      "followerId": "u3",
+      "followingId": "u1"
+    },
+    {
+      "id": "f6",
+      "followerId": "u4",
+      "followingId": "u2"
+    },
+    {
+      "id": "f1779018708196",
+      "followerId": "u1",
+      "followingId": "u3"
+    }
+  ],
+  "hashtags": [
+    {
+      "id": "h1",
+      "title": "#Photography",
+      "count": "24k",
+      "description": "Photos from around the world"
+    },
+    {
+      "id": "h2",
+      "title": "#TechLife",
+      "count": "18k",
+      "description": "Life in the tech lane"
+    },
+    {
+      "id": "h3",
+      "title": "#FoodPhotography",
+      "count": "31k",
+      "description": "Delicious shots worldwide"
+    },
+    {
+      "id": "h4",
+      "title": "#Adventure",
+      "count": "15k",
+      "description": "Explore the unknown"
+    },
+    {
+      "id": "h5",
+      "title": "#GoldenHour",
+      "count": "9k",
+      "description": "That magical light"
+    },
+    {
+      "id": "h6",
+      "title": "#Design",
+      "count": "12k",
+      "description": "Creative design work"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "n1",
+      "type": "like",
+      "fromUserId": "u2",
+      "postId": "p5",
+      "targetUserId": "u1",
+      "read": false,
+      "createdAt": "2026-05-17T09:00:00Z"
+    },
+    {
+      "id": "n2",
+      "type": "follow",
+      "fromUserId": "u3",
+      "postId": null,
+      "targetUserId": "u1",
+      "read": false,
+      "createdAt": "2026-05-17T08:30:00Z"
+    },
+    {
+      "id": "n3",
+      "type": "comment",
+      "fromUserId": "u4",
+      "postId": "p7",
+      "targetUserId": "u1",
+      "read": false,
+      "createdAt": "2026-05-17T07:00:00Z"
+    },
+    {
+      "id": "n4",
+      "type": "mention",
+      "fromUserId": "u5",
+      "postId": "p3",
+      "targetUserId": "u1",
+      "read": true,
+      "createdAt": "2026-05-16T20:00:00Z"
+    },
+    {
+      "id": "n5",
+      "type": "like",
+      "fromUserId": "u3",
+      "postId": "p8",
+      "targetUserId": "u1",
+      "read": true,
+      "createdAt": "2026-05-16T15:00:00Z"
+    }
+  ]
+}

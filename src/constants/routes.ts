@@ -1,0 +1,15 @@
+export const Routes = {
+  landing: '/',
+  feed: '/feed',
+  login: '/login',
+  register: '/register',
+  forgotPassword: '/forgot-password',
+  resetPassword:  '/reset-password',
+  profile: '/profile',
+  editProfile: '/profile/edit',
+  search: '/search',
+  trending: '/trending',
+  notifications: '/notifications',
+  settings: '/settings',
+  notFound: '*',
+};
