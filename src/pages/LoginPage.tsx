@@ -2,17 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { toast } from 'react-toastify';
-import { useAppDispatch } from '../hooks/useAppDispatch';
-import { useAppSelector } from '../hooks/useAppSelector';
+import { useAuth } from '../context/AuthContext';
 import { loginSchema } from '../validations/authValidation';
-import { loginUser, clearAuthError } from '../features/auth/authSlice';
 import { Routes as R } from '../constants/routes';
 
 const MAX_ATTEMPTS = 3;
 const WINDOW_MS    = 30_000;
 const LOCKOUT_MS   = 60_000;
 
-/* Three featured photos for the brand panel fan */
 const FAN_IMAGES = [
   'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=320&q=85',
   'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=320&q=85',
@@ -20,9 +17,8 @@ const FAN_IMAGES = [
 ];
 
 const LoginPage: React.FC = () => {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const auth     = useAppSelector((s) => s.auth);
+  const { login, loading, error, isAuthenticated, clearError } = useAuth();
 
   const [attempts,    setAttempts]    = useState(0);
   const [windowStart, setWindowStart] = useState<number | null>(null);
@@ -30,6 +26,14 @@ const LoginPage: React.FC = () => {
   const [countdown,   setCountdown]   = useState(0);
   const [showPwd,     setShowPwd]     = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (isAuthenticated) navigate(R.feed);
+  }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    if (error) { toast.error(error); clearError(); }
+  }, [error, clearError]);
 
   useEffect(() => {
     if (!lockUntil) return;
@@ -54,31 +58,25 @@ const LoginPage: React.FC = () => {
         setCountdown(LOCKOUT_MS / 1000);
         toast.error('Too many attempts. Wait 1 minute.', { autoClose: false });
       }
-    } else { setWindowStart(now); setAttempts(1); }
+    } else {
+      setWindowStart(now);
+      setAttempts(1);
+    }
   };
 
   const isLocked = Boolean(lockUntil && lockUntil > Date.now());
-
-  useEffect(() => {
-    if (auth.error) { toast.error(auth.error); dispatch(clearAuthError()); }
-    if (auth.isAuthenticated) navigate(R.feed);
-  }, [auth.error, auth.isAuthenticated, dispatch, navigate]);
 
   return (
     <div className="lp-root">
 
       {/* ══ LEFT — brand panel ══ */}
       <div className="lp-brand">
-        {/* gradient noise overlay */}
         <div className="lp-brand-overlay" />
-
         <div className="lp-brand-content">
           <div className="lp-brand-text">
             <span className="lp-brand-logo">Instagram</span>
             <p className="lp-brand-tagline">Capture and share<br />the world's moments.</p>
           </div>
-
-          {/* 3-card fan layout */}
           <div className="lp-fan">
             <div className="lp-fan-card lp-fan-left">
               <img src={FAN_IMAGES[0]} alt="" />
@@ -97,7 +95,6 @@ const LoginPage: React.FC = () => {
       <div className="lp-form-panel">
         <div className="lp-card">
 
-          {/* Logo */}
           <div className="lp-card-top">
             <span className="lp-logo">Instagram</span>
             <p className="lp-welcome">Welcome back</p>
@@ -118,11 +115,13 @@ const LoginPage: React.FC = () => {
               validationSchema={loginSchema}
               onSubmit={async (values, { setSubmitting }) => {
                 try {
-                  await dispatch(loginUser(values)).unwrap();
+                  await login(values.username, values.password);
                 } catch (err: any) {
                   recordFailure();
-                  toast.error(err || 'Incorrect username or password.');
-                } finally { setSubmitting(false); }
+                  toast.error(err?.message || 'Incorrect username or password.');
+                } finally {
+                  setSubmitting(false);
+                }
               }}
             >
               {({ errors, touched, isSubmitting, values }) => (
@@ -175,11 +174,9 @@ const LoginPage: React.FC = () => {
                   <button
                     type="submit"
                     className="lp-btn"
-                    disabled={isSubmitting || auth.loading || !values.username || !values.password}
+                    disabled={isSubmitting || loading || !values.username || !values.password}
                   >
-                    {auth.loading || isSubmitting
-                      ? <span className="lp-btn-spinner" />
-                      : 'Log in'}
+                    {loading || isSubmitting ? <span className="lp-btn-spinner" /> : 'Log in'}
                   </button>
                 </Form>
               )}

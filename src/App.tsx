@@ -2,14 +2,13 @@ import { Suspense, useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import { AppRoutes } from './routes/AppRoutes';
-import { useAppSelector } from './hooks/useAppSelector';
+import { useTheme } from './context/ThemeContext';
 import './styles/global.css';
 
 function App() {
-  const theme = useAppSelector((state) => state.theme.mode);
+  const { theme } = useTheme();
 
   useEffect(() => {
-    // Apply theme class to body and Bootstrap 5.3 data-bs-theme to root
     document.body.className = theme;
     document.documentElement.setAttribute('data-bs-theme', theme);
   }, [theme]);

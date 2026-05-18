@@ -1,24 +1,24 @@
 import React, { useRef, useState } from 'react';
 import { FaTimes, FaImage, FaVideo, FaHashtag, FaGlobe, FaLock, FaUserFriends, FaMagic } from 'react-icons/fa';
 import { toast } from 'react-toastify';
-import { useAppDispatch } from '../../hooks/useAppDispatch';
-import { useAppSelector } from '../../hooks/useAppSelector';
-import { createPost } from '../../features/posts/postsSlice';
+import { useAuth } from '../../context/AuthContext';
+import { postApi } from '../../api/postApi';
+import { PostItem } from '../../types/post';
 
 interface Props {
-  show:    boolean;
-  onClose: () => void;
+  show:       boolean;
+  onClose:    () => void;
+  onCreated?: (post: PostItem) => void;
 }
 
 type Privacy = 'public' | 'followers' | 'private';
 
 const PRIVACY_OPTIONS: { value: Privacy; label: string; icon: React.ReactNode }[] = [
-  { value: 'public',    label: 'Everyone',       icon: <FaGlobe /> },
-  { value: 'followers', label: 'Followers only',  icon: <FaUserFriends /> },
-  { value: 'private',   label: 'Only me',         icon: <FaLock /> },
+  { value: 'public',    label: 'Everyone',      icon: <FaGlobe /> },
+  { value: 'followers', label: 'Followers only', icon: <FaUserFriends /> },
+  { value: 'private',   label: 'Only me',        icon: <FaLock /> },
 ];
 
-// CSS filter presets (US 03 — photo enhancement)
 const FILTERS: { name: string; css: string }[] = [
   { name: 'Normal',    css: 'none' },
   { name: 'Clarendon', css: 'contrast(1.2) saturate(1.35)' },
@@ -30,18 +30,18 @@ const FILTERS: { name: string; css: string }[] = [
   { name: 'Slumber',   css: 'saturate(0.66) brightness(1.05) sepia(0.15)' },
 ];
 
-const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
-  const dispatch = useAppDispatch();
-  const { user } = useAppSelector((s) => s.auth);
+const CreatePostModal: React.FC<Props> = ({ show, onClose, onCreated }) => {
+  const { user } = useAuth();
 
-  const [caption,        setCaption]        = useState('');
-  const [hashtags,       setHashtags]       = useState('');
-  const [privacy,        setPrivacy]        = useState<Privacy>('public');
-  const [preview,        setPreview]        = useState<string | null>(null);
-  const [fileType,       setFileType]       = useState<'image' | 'video' | null>(null);
-  const [activeFilter,   setActiveFilter]   = useState<string>('none');
-  const [showFilters,    setShowFilters]    = useState(false);
-  const [submitting,     setSubmitting]     = useState(false);
+  const [caption,      setCaption]      = useState('');
+  const [hashtags,     setHashtags]     = useState('');
+  const [privacy,      setPrivacy]      = useState<Privacy>('public');
+  const [preview,      setPreview]      = useState<string | null>(null);
+  const [fileType,     setFileType]     = useState<'image' | 'video' | null>(null);
+  const [activeFilter, setActiveFilter] = useState<string>('none');
+  const [showFilters,  setShowFilters]  = useState(false);
+  const [submitting,   setSubmitting]   = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -50,20 +50,25 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (file.size > 50 * 1024 * 1024) { toast.error('File must be under 50 MB.'); return; }
-
-    const isVideo = file.type.startsWith('video/');
-    setFileType(isVideo ? 'video' : 'image');
+    setSelectedFile(file);
+    setFileType(file.type.startsWith('video/') ? 'video' : 'image');
     setPreview(URL.createObjectURL(file));
   };
 
   const handleRemoveMedia = () => {
     setPreview(null);
     setFileType(null);
+    setSelectedFile(null);
     setActiveFilter('none');
     setShowFilters(false);
     if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const resetForm = () => {
+    setCaption(''); setHashtags(''); setPrivacy('public');
+    setPreview(null); setFileType(null); setSelectedFile(null);
+    setActiveFilter('none'); setShowFilters(false);
   };
 
   const handleSubmit = async () => {
@@ -73,23 +78,21 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
     }
     setSubmitting(true);
     try {
-      await dispatch(
-        createPost({
-          image:   preview || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1000&q=80',
-          caption: caption.trim(),
-          hashtags: hashtags
-            .split(/\s+|,/)
-            .map((t) => t.trim().replace(/^#/, ''))
-            .filter(Boolean),
-          privacy,
-          authorId: user?.id ?? 'me',
-        })
-      ).unwrap();
+      const privacyMap: Record<Privacy, 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE'> = {
+        public: 'PUBLIC', followers: 'FOLLOWERS', private: 'PRIVATE',
+      };
+      const request = {
+        caption: caption.trim(),
+        hashtags: hashtags.split(/\s+|,/).map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
+        privacy: privacyMap[privacy],
+      };
+      const files = selectedFile ? [selectedFile] : [];
+      const res = await postApi.createPost(request, files);
+      const newPost = (res.data as any)?.data as PostItem | undefined;
       toast.success('Post shared!');
+      if (newPost) onCreated?.(newPost);
+      resetForm();
       onClose();
-      // Reset form
-      setCaption(''); setHashtags(''); setPrivacy('public');
-      setPreview(null); setFileType(null);
     } catch {
       toast.error('Failed to share post. Please try again.');
     } finally {
@@ -98,7 +101,6 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
   };
 
   return (
-    /* Backdrop */
     <div
       style={{
         position: 'fixed', inset: 0, zIndex: 2000,
@@ -112,35 +114,25 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
         style={{
           background: 'var(--ig-surface)',
           border: '1px solid var(--ig-border)',
-          borderRadius: 12,
-          width: '100%',
-          maxWidth: 600,
-          maxHeight: '90vh',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
+          borderRadius: 12, width: '100%', maxWidth: 600,
+          maxHeight: '90vh', overflow: 'hidden',
+          display: 'flex', flexDirection: 'column',
         }}
       >
         {/* ── Header ── */}
         <div
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '14px 16px',
-            borderBottom: '1px solid var(--ig-border)',
+            padding: '14px 16px', borderBottom: '1px solid var(--ig-border)',
           }}
         >
-          <button
-            type="button"
-            onClick={onClose}
+          <button type="button" onClick={onClose}
             style={{ background: 'none', border: 'none', color: 'var(--ig-text)', fontSize: '1.1rem', cursor: 'pointer' }}
           >
             <FaTimes />
           </button>
           <h6 style={{ margin: 0, fontWeight: 700, fontSize: '1rem' }}>Create new post</h6>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={submitting}
+          <button type="button" onClick={handleSubmit} disabled={submitting}
             style={{
               background: 'none', border: 'none',
               color: submitting ? 'var(--ig-text-2)' : 'var(--ig-accent)',
@@ -163,18 +155,13 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
             />
             <div>
               <p style={{ fontWeight: 600, fontSize: '0.875rem', margin: 0 }}>{user?.username}</p>
-              {/* Privacy selector */}
               <select
                 value={privacy}
                 onChange={(e) => setPrivacy(e.target.value as Privacy)}
                 style={{
-                  background: 'var(--ig-surface-2)',
-                  border: '1px solid var(--ig-border)',
-                  borderRadius: 6,
-                  padding: '1px 6px',
-                  fontSize: '0.72rem',
-                  color: 'var(--ig-text)',
-                  cursor: 'pointer',
+                  background: 'var(--ig-surface-2)', border: '1px solid var(--ig-border)',
+                  borderRadius: 6, padding: '1px 6px', fontSize: '0.72rem',
+                  color: 'var(--ig-text)', cursor: 'pointer',
                 }}
               >
                 {PRIVACY_OPTIONS.map((o) => (
@@ -192,15 +179,9 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
               onChange={(e) => setCaption(e.target.value)}
               maxLength={2200}
               style={{
-                width: '100%',
-                minHeight: 100,
-                border: 'none',
-                outline: 'none',
-                resize: 'none',
-                fontSize: '0.9rem',
-                background: 'transparent',
-                color: 'var(--ig-text)',
-                fontFamily: 'inherit',
+                width: '100%', minHeight: 100, border: 'none', outline: 'none',
+                resize: 'none', fontSize: '0.9rem',
+                background: 'transparent', color: 'var(--ig-text)', fontFamily: 'inherit',
               }}
             />
             <p style={{ textAlign: 'right', fontSize: '0.72rem', color: 'var(--ig-text-2)' }}>
@@ -211,52 +192,37 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
           {/* Media preview */}
           {preview && (
             <>
-              <div style={{ position: 'relative', margin: '0 16px', borderRadius: 8, overflow: 'hidden', marginBottom: 0 }}>
+              <div style={{ position: 'relative', margin: '0 16px', borderRadius: 8, overflow: 'hidden' }}>
                 {fileType === 'video' ? (
-                  <video
-                    src={preview}
-                    controls
+                  <video src={preview} controls
                     style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8 }}
                   />
                 ) : (
-                  <img
-                    src={preview}
-                    alt="Preview"
+                  <img src={preview} alt="Preview"
                     style={{
                       width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8,
-                      filter: activeFilter,
-                      transition: 'filter 0.25s ease',
+                      filter: activeFilter, transition: 'filter 0.25s ease',
                     }}
                   />
                 )}
-                <button
-                  type="button"
-                  onClick={handleRemoveMedia}
+                <button type="button" onClick={handleRemoveMedia}
                   style={{
                     position: 'absolute', top: 8, right: 8,
-                    background: 'rgba(0,0,0,0.6)', color: '#fff',
-                    border: 'none', borderRadius: '50%',
-                    width: 28, height: 28,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: '50%',
+                    width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     cursor: 'pointer', fontSize: '0.8rem',
                   }}
                 >
                   <FaTimes />
                 </button>
-                {/* Filter toggle button (images only) */}
                 {fileType === 'image' && (
-                  <button
-                    type="button"
-                    onClick={() => setShowFilters((p) => !p)}
+                  <button type="button" onClick={() => setShowFilters((p) => !p)}
                     style={{
                       position: 'absolute', bottom: 8, right: 8,
-                      background: showFilters ? 'var(--ig-accent)' : 'rgba(0,0,0,0.6)',
-                      color: '#fff',
-                      border: 'none', borderRadius: 6,
-                      padding: '4px 10px',
+                      background: showFilters ? 'var(--ig-accent)' : 'rgba(0,0,0,0.6)', color: '#fff',
+                      border: 'none', borderRadius: 6, padding: '4px 10px',
                       fontSize: '0.75rem', fontWeight: 600,
-                      display: 'flex', alignItems: 'center', gap: 5,
-                      cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer',
                     }}
                   >
                     <FaMagic style={{ fontSize: '0.7rem' }} /> Filter
@@ -264,23 +230,16 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
                 )}
               </div>
 
-              {/* Filter strip (US 03 — photo enhancement) */}
               {fileType === 'image' && showFilters && (
                 <div
                   style={{
-                    display: 'flex',
-                    gap: 10,
-                    overflowX: 'auto',
-                    padding: '10px 16px',
-                    borderBottom: '1px solid var(--ig-border)',
+                    display: 'flex', gap: 10, overflowX: 'auto',
+                    padding: '10px 16px', borderBottom: '1px solid var(--ig-border)',
                     scrollbarWidth: 'none',
                   }}
                 >
                   {FILTERS.map((f) => (
-                    <button
-                      key={f.name}
-                      type="button"
-                      onClick={() => setActiveFilter(f.css)}
+                    <button key={f.name} type="button" onClick={() => setActiveFilter(f.css)}
                       style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
                         border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0,
@@ -289,21 +248,18 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
                       <div
                         style={{
                           width: 60, height: 60, borderRadius: 6, overflow: 'hidden',
-                          border: activeFilter === f.css
-                            ? '2px solid var(--ig-accent)'
-                            : '2px solid var(--ig-border)',
+                          border: activeFilter === f.css ? '2px solid var(--ig-accent)' : '2px solid var(--ig-border)',
                         }}
                       >
-                        <img
-                          src={preview}
-                          alt={f.name}
-                          style={{
-                            width: '100%', height: '100%', objectFit: 'cover',
-                            filter: f.css,
-                          }}
+                        <img src={preview} alt={f.name}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', filter: f.css }}
                         />
                       </div>
-                      <span style={{ fontSize: '0.65rem', color: activeFilter === f.css ? 'var(--ig-accent)' : 'var(--ig-text-2)', fontWeight: activeFilter === f.css ? 700 : 400 }}>
+                      <span style={{
+                        fontSize: '0.65rem',
+                        color: activeFilter === f.css ? 'var(--ig-accent)' : 'var(--ig-text-2)',
+                        fontWeight: activeFilter === f.css ? 700 : 400,
+                      }}>
                         {f.name}
                       </span>
                     </button>
@@ -317,8 +273,7 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
           <div
             style={{
               display: 'flex', alignItems: 'center', gap: 10,
-              padding: '10px 16px',
-              borderTop: '1px solid var(--ig-border)',
+              padding: '10px 16px', borderTop: '1px solid var(--ig-border)',
             }}
           >
             <FaHashtag style={{ color: 'var(--ig-text-2)', flexShrink: 0 }} />
@@ -334,32 +289,22 @@ const CreatePostModal: React.FC<Props> = ({ show, onClose }) => {
             />
           </div>
 
-          {/* ── Media upload / choose row ── */}
-          <div
-            style={{
-              display: 'flex',
-              borderTop: '1px solid var(--ig-border)',
-            }}
-          >
-            <label
-              htmlFor="post-media-upload"
+          {/* Media upload */}
+          <div style={{ display: 'flex', borderTop: '1px solid var(--ig-border)' }}>
+            <label htmlFor="post-media-upload"
               style={{
                 flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                gap: 8, padding: '12px',
-                cursor: 'pointer',
+                gap: 8, padding: '12px', cursor: 'pointer',
                 color: 'var(--ig-text-2)', fontSize: '0.875rem', fontWeight: 600,
-                borderRight: '1px solid var(--ig-border)',
-                transition: 'background 0.15s',
+                borderRight: '1px solid var(--ig-border)', transition: 'background 0.15s',
               }}
             >
               <FaImage /> Photo
             </label>
-            <label
-              htmlFor="post-media-upload"
+            <label htmlFor="post-media-upload"
               style={{
                 flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                gap: 8, padding: '12px',
-                cursor: 'pointer',
+                gap: 8, padding: '12px', cursor: 'pointer',
                 color: 'var(--ig-text-2)', fontSize: '0.875rem', fontWeight: 600,
                 transition: 'background 0.15s',
               }}

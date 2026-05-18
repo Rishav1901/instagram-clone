@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FaTimes, FaHeart, FaRegHeart } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { PostItem } from '../../types/post';
-import { postService } from '../../services/postService';
+import { postApi } from '../../api/postApi';
 import { Routes as R } from '../../constants/routes';
 
 interface CommentAuthor {
@@ -49,7 +49,7 @@ const CommentModal: React.FC<CommentModalProps> = ({ post, onClose, onCommentAdd
   // Load comments on open
   useEffect(() => {
     setLoading(true);
-    postService.getComments(post.id)
+    postApi.getComments(post.id)
       .then((res) => {
         const data = (res.data as any)?.data ?? [];
         setCommentList(data);
@@ -88,7 +88,7 @@ const CommentModal: React.FC<CommentModalProps> = ({ post, onClose, onCommentAdd
     onCommentAdded();
 
     try {
-      const res = await postService.addComment(post.id, trimmed);
+      const res = await postApi.addComment(post.id, { text: trimmed });
       const saved = (res.data as any)?.data as Comment;
       // Replace optimistic entry with real one from server
       setCommentList((prev) =>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAppSelector } from '../../hooks/useAppSelector';
+import { useAuth } from '../../context/AuthContext';
 import { Routes } from '../../constants/routes';
 
 interface ProtectedRouteProps {
@@ -8,7 +8,7 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+  const { isAuthenticated } = useAuth();
   if (!isAuthenticated) {
     return <Navigate to={Routes.login} replace />;
   }

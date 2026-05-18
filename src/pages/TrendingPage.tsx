@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaHeart, FaRegHeart, FaRegComment, FaFire, FaClock, FaTimes, FaBookmark, FaShare } from 'react-icons/fa';
-import { useAppDispatch } from '../hooks/useAppDispatch';
-import { useAppSelector } from '../hooks/useAppSelector';
-import { fetchTrending, likePost, toggleLikeOptimistic } from '../features/posts/postsSlice';
-import { fetchSearchData } from '../features/search/searchSlice';
+import { trendingApi } from '../api/trendingApi';
+import { postApi } from '../api/postApi';
+import { searchApi } from '../api/searchApi';
 import { PostSkeleton } from '../components/post/PostSkeleton';
 import CommentModal from '../components/post/CommentModal';
 import { PostItem } from '../types/post';
+import { TrendingItem } from '../types/user';
 import { Routes as R } from '../constants/routes';
 
 type SortMode = 'popular' | 'recent';
@@ -17,12 +17,41 @@ const SORT_OPTIONS: { mode: SortMode; label: string; icon: React.ReactNode }[] =
   { mode: 'recent',  label: 'Recent', icon: <FaClock /> },
 ];
 
-function timeAgo(iso: string): string {
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (diff < 60)    return `${Math.round(diff / 60)}m`;
-  if (diff < 3600)  return `${Math.round(diff / 3600)}h`;
-  return `${Math.round(diff / 86400)}d`;
-}
+const FALLBACK_POSTS: PostItem[] = [
+  {
+    id: 'post-01',
+    author: { id: 'u1', name: 'Alex Rivera', username: 'alex_rivera', avatar: 'https://i.pravatar.cc/150?img=11' },
+    image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1000&q=80',
+    caption: 'Sunrise street views and summer moods. #citylife',
+    hashtags: ['citylife'], likes: 1254, comments: 38,
+    createdAt: new Date(Date.now() - 7200000).toISOString(),
+    isSaved: false, isLiked: false, privacy: 'public',
+  },
+  {
+    id: 'post-02',
+    author: { id: 'u2', name: 'Priya Sharma', username: 'priya.sharma', avatar: 'https://i.pravatar.cc/150?img=47' },
+    image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=80',
+    caption: 'Creative moments under soft lighting. ✨ #photography',
+    hashtags: ['photography'], likes: 892, comments: 19,
+    createdAt: new Date(Date.now() - 18000000).toISOString(),
+    isSaved: true, isLiked: false, privacy: 'public',
+  },
+  {
+    id: 'post-03',
+    author: { id: 'u3', name: 'Marcus Chen', username: 'marcus_chen', avatar: 'https://i.pravatar.cc/150?img=52' },
+    image: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=1000&q=80',
+    caption: 'Golden hour never disappoints. 🌅 #travel',
+    hashtags: ['travel'], likes: 2100, comments: 74,
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    isSaved: false, isLiked: false, privacy: 'public',
+  },
+];
+
+const FALLBACK_TAGS: TrendingItem[] = [
+  { id: 'tag-01', title: '#SunsetMood',   count: '24k', description: 'Vivid sunset photography.' },
+  { id: 'tag-02', title: '#CreativeFlow', count: '15k', description: 'Art and motion inspiration.' },
+  { id: 'tag-03', title: '#DailyStyle',   count: '12k', description: 'Outfit and street scenes.' },
+];
 
 const HASHTAG_COVERS = [
   'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
@@ -30,22 +59,40 @@ const HASHTAG_COVERS = [
   'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=400&q=80',
 ];
 
-const TrendingPage: React.FC = () => {
-  const dispatch              = useAppDispatch();
-  const navigate              = useNavigate();
-  const { trending, loading } = useAppSelector((s) => s.posts);
-  const { tags }              = useAppSelector((s) => s.search);
+function timeAgo(iso: string): string {
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60)    return `${Math.round(diff / 60)}m`;
+  if (diff < 3600)  return `${Math.round(diff / 3600)}h`;
+  return `${Math.round(diff / 86400)}d`;
+}
 
-  const [sort, setSort]               = useState<SortMode>('popular');
-  const [selected, setSelected]       = useState<PostItem | null>(null);
-  const [liked,    setLiked]          = useState(false);
-  const [modalComments, setModalComments] = useState(false);
+const TrendingPage: React.FC = () => {
+  const navigate = useNavigate();
+
+  const [trending, setTrending] = useState<PostItem[]>([]);
+  const [tags,     setTags]     = useState<TrendingItem[]>([]);
+  const [loading,  setLoading]  = useState(true);
+  const [sort,     setSort]     = useState<SortMode>('popular');
+
+  const [selected,          setSelected]          = useState<PostItem | null>(null);
+  const [liked,             setLiked]             = useState(false);
+  const [modalComments,     setModalComments]     = useState(false);
   const [modalCommentCount, setModalCommentCount] = useState(0);
 
   useEffect(() => {
-    dispatch(fetchTrending());
-    dispatch(fetchSearchData());
-  }, [dispatch]);
+    setLoading(true);
+    Promise.all([
+      trendingApi.getTrendingPosts()
+        .then((r) => (r.data as any)?.data ?? FALLBACK_POSTS)
+        .catch(() => FALLBACK_POSTS),
+      searchApi.searchAll('')
+        .then((r) => (r.data as any)?.data?.hashtags ?? FALLBACK_TAGS)
+        .catch(() => FALLBACK_TAGS),
+    ]).then(([posts, hashtags]) => {
+      setTrending(posts as PostItem[]);
+      setTags(hashtags as TrendingItem[]);
+    }).finally(() => setLoading(false));
+  }, []);
 
   const sortedPosts = useMemo(() => {
     const clone = [...trending];
@@ -56,10 +103,18 @@ const TrendingPage: React.FC = () => {
   const sortedTags = useMemo(() => {
     if (sort !== 'popular') return [...tags];
     return [...tags].sort((a, b) => {
-      const parse = (c: string) => parseFloat(c) * (c.toLowerCase().endsWith('k') ? 1000 : c.toLowerCase().endsWith('m') ? 1_000_000 : 1);
+      const parse = (c: string) =>
+        parseFloat(c) * (c.toLowerCase().endsWith('k') ? 1000 : c.toLowerCase().endsWith('m') ? 1_000_000 : 1);
       return parse(b.count) - parse(a.count);
     });
   }, [tags, sort]);
+
+  const handleLikeSelected = () => {
+    if (!selected) return;
+    const next = !liked;
+    setLiked(next);
+    (next ? postApi.likePost(selected.id) : postApi.unlikePost(selected.id)).catch(() => setLiked(!next));
+  };
 
   return (
     <div style={{ maxWidth: 935, margin: '0 auto', padding: '20px' }}>
@@ -89,7 +144,7 @@ const TrendingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Explore grid — sourced from TrendingPosts Microservice */}
+      {/* Explore grid */}
       {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 40 }}>
           <PostSkeleton /><PostSkeleton />
@@ -122,7 +177,7 @@ const TrendingPage: React.FC = () => {
         </div>
       )}
 
-      {/* Post detail modal (US 08) */}
+      {/* Post detail modal */}
       {selected && (
         <div
           style={{
@@ -145,7 +200,6 @@ const TrendingPage: React.FC = () => {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Close */}
             <button
               type="button"
               onClick={() => setSelected(null)}
@@ -159,16 +213,13 @@ const TrendingPage: React.FC = () => {
               <FaTimes />
             </button>
 
-            {/* Image */}
             <img
               src={selected.image}
               alt=""
               style={{ width: '55%', objectFit: 'cover', flexShrink: 0, display: 'block' }}
             />
 
-            {/* Right panel */}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '20px 20px 16px' }}>
-              {/* Author row — clickable */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
                 <button type="button"
                   onClick={() => { setSelected(null); navigate(`${R.profile}?u=${selected.author?.username}`); }}
@@ -191,29 +242,20 @@ const TrendingPage: React.FC = () => {
                 </span>
               </div>
 
-              {/* Caption */}
               {selected.caption && (
                 <p style={{ fontSize: '0.875rem', lineHeight: 1.5, marginBottom: 16, color: 'var(--ig-text)' }}>
                   {selected.caption}
                 </p>
               )}
 
-              {/* Spacer */}
               <div style={{ flex: 1 }} />
 
-              {/* Action bar */}
               <div style={{ borderTop: '1px solid var(--ig-border)', paddingTop: 14 }}>
                 <div style={{ display: 'flex', gap: 16, marginBottom: 8 }}>
                   <button
                     type="button"
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: '1.4rem',
-                      color: liked ? '#ed4956' : 'var(--ig-text)' }}
-                    onClick={() => {
-                      const next = !liked;
-                      setLiked(next);
-                      dispatch(toggleLikeOptimistic({ postId: selected.id, liked: next }));
-                      dispatch(likePost({ postId: selected.id, liked: next }));
-                    }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: '1.4rem', color: liked ? '#ed4956' : 'var(--ig-text)' }}
+                    onClick={handleLikeSelected}
                   >
                     {liked ? <FaHeart style={{ color: '#ed4956' }} /> : <FaRegHeart />}
                   </button>
@@ -235,15 +277,13 @@ const TrendingPage: React.FC = () => {
                 </p>
                 <button type="button"
                   onClick={() => setModalComments(true)}
-                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                    fontSize: '0.78rem', color: 'var(--ig-text-2)' }}
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '0.78rem', color: 'var(--ig-text-2)' }}
                 >
                   View all {modalCommentCount} comments
                 </button>
               </div>
             </div>
 
-            {/* Comment modal for trending post */}
             {modalComments && (
               <CommentModal
                 post={selected}
@@ -255,7 +295,7 @@ const TrendingPage: React.FC = () => {
         </div>
       )}
 
-      {/* Trending hashtag cards — sourced from Search Microservice */}
+      {/* Trending hashtags */}
       {sortedTags.length > 0 && (
         <>
           <h5 style={{ fontWeight: 600, marginBottom: 16 }}>Trending hashtags</h5>

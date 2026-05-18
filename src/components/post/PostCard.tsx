@@ -6,79 +6,67 @@ import {
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { PostItem } from '../../types/post';
-import { useAppDispatch } from '../../hooks/useAppDispatch';
-import { deletePost, likePost, toggleLikeOptimistic } from '../../features/posts/postsSlice';
-import { postService } from '../../services/postService';
+import { postApi } from '../../api/postApi';
 import { Routes as R } from '../../constants/routes';
 import CommentModal from './CommentModal';
 
 function timeAgo(iso: string): string {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (isNaN(diff) || diff < 0)  return iso;
-  if (diff < 60)                return 'just now';
-  if (diff < 3600)              return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400)             return `${Math.floor(diff / 3600)}h`;
-  if (diff < 604800)            return `${Math.floor(diff / 86400)}d`;
+  if (isNaN(diff) || diff < 0) return iso;
+  if (diff < 60)    return 'just now';
+  if (diff < 3600)  return `${Math.floor(diff / 60)}m`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+  if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 interface PostCardProps {
   post:           PostItem;
   currentUserId?: string;
+  onDelete?:      (postId: string) => void;
 }
 
-export const PostCard: React.FC<PostCardProps> = ({ post, currentUserId }) => {
-  const dispatch  = useAppDispatch();
-  const navigate  = useNavigate();
+export const PostCard: React.FC<PostCardProps> = ({ post, currentUserId, onDelete }) => {
+  const navigate = useNavigate();
 
-  // Like — no disabled state so button always responds instantly
-  const [liked,      setLiked]      = useState(post.isLiked ?? false);
-  const [likeCount,  setLikeCount]  = useState(post.likes);
-  const [heartAnim,  setHeartAnim]  = useState(false);
-
-  // Save
-  const [saved,   setSaved]   = useState(post.isSaved ?? false);
-  const [saving,  setSaving]  = useState(false);
-
-  // Comment modal
+  const [liked,        setLiked]        = useState(post.isLiked ?? false);
+  const [likeCount,    setLikeCount]    = useState(post.likes);
+  const [heartAnim,    setHeartAnim]    = useState(false);
+  const [saved,        setSaved]        = useState(post.isSaved ?? false);
+  const [saving,       setSaving]       = useState(false);
   const [commentCount, setCommentCount] = useState(post.comments);
   const [showComments, setShowComments] = useState(false);
+  const [showMenu,     setShowMenu]     = useState(false);
+  const [confirmDel,   setConfirmDel]   = useState(false);
+  const [deleting,     setDeleting]     = useState(false);
 
-  // Menu / delete
-  const [showMenu,   setShowMenu]   = useState(false);
-  const [confirmDel, setConfirmDel] = useState(false);
-  const [deleting,   setDeleting]   = useState(false);
-
-  const isOwner = Boolean(currentUserId && currentUserId === post.author.id);
+  const isOwner  = Boolean(currentUserId && currentUserId === post.author.id);
   const goProfile = () => navigate(`${R.profile}?u=${post.author.username}`);
 
-  /* ── Like (optimistic, no API-gated disabled) ── */
+  /* ── Like (optimistic) ── */
   const handleLike = () => {
-    const nextLiked = !liked;
-    setLiked(nextLiked);
-    setLikeCount((c) => c + (nextLiked ? 1 : -1));
-    if (nextLiked) { setHeartAnim(true); setTimeout(() => setHeartAnim(false), 400); }
-    dispatch(toggleLikeOptimistic({ postId: post.id, liked: nextLiked }));
-    // Fire API in background — roll back only on failure
-    dispatch(likePost({ postId: post.id, liked: nextLiked }))
-      .unwrap()
-      .catch(() => {
-        setLiked(!nextLiked);
-        setLikeCount((c) => c + (nextLiked ? -1 : 1));
-        toast.error('Could not update like.');
-      });
+    const next = !liked;
+    setLiked(next);
+    setLikeCount((c) => c + (next ? 1 : -1));
+    if (next) { setHeartAnim(true); setTimeout(() => setHeartAnim(false), 400); }
+    const req = next ? postApi.likePost(post.id) : postApi.unlikePost(post.id);
+    req.catch(() => {
+      setLiked(!next);
+      setLikeCount((c) => c + (next ? -1 : 1));
+      toast.error('Could not update like.');
+    });
   };
 
   /* ── Save ── */
   const handleSave = async () => {
     if (saving) return;
-    const nextSaved = !saved;
-    setSaved(nextSaved);
+    const next = !saved;
+    setSaved(next);
     setSaving(true);
     try {
-      nextSaved ? await postService.savePost(post.id) : await postService.unsavePost(post.id);
+      next ? await postApi.savePost(post.id) : await postApi.unsavePost(post.id);
     } catch {
-      setSaved(!nextSaved);
+      setSaved(!next);
       toast.error('Could not update saved.');
     } finally {
       setSaving(false);
@@ -89,8 +77,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, currentUserId }) => {
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      await dispatch(deletePost(post.id)).unwrap();
+      await postApi.deletePost(post.id);
       toast.success('Post deleted.');
+      onDelete?.(post.id);
     } catch {
       toast.error('Could not delete post.');
       setDeleting(false);
@@ -241,14 +230,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post, currentUserId }) => {
       ) : null}
 
       {/* ── View comments ── */}
-      <button
-        className="ig-post-view-cmts"
-        type="button"
-        onClick={() => setShowComments(true)}
-      >
-        {commentCount > 0
-          ? `View all ${commentCount} comments`
-          : 'Add the first comment'}
+      <button className="ig-post-view-cmts" type="button" onClick={() => setShowComments(true)}>
+        {commentCount > 0 ? `View all ${commentCount} comments` : 'Add the first comment'}
       </button>
 
       {/* ── Timestamp ── */}

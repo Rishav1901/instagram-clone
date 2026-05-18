@@ -13,5 +13,8 @@ export const APP_NAME = 'Instagram';
  */
 export const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
 
-export const STORAGE_TOKEN_KEY = 'instagram_token';
-export const STORAGE_THEME_KEY = 'instagram_theme';
+export const STORAGE_TOKEN_KEY         = 'instagram_token';
+export const STORAGE_THEME_KEY         = 'instagram_theme';
+export const STORAGE_USER_ID_KEY       = 'instagram_user_id';
+export const STORAGE_USERNAME_KEY      = 'instagram_username';
+export const STORAGE_REFRESH_TOKEN_KEY = 'instagram_refresh_token';

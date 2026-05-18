@@ -5,23 +5,21 @@ import {
   FaChevronRight, FaMoon, FaSun, FaLock, FaUser, FaBell,
   FaShieldAlt, FaInfoCircle, FaSignOutAlt,
 } from 'react-icons/fa';
-import { useAppDispatch } from '../hooks/useAppDispatch';
-import { useAppSelector } from '../hooks/useAppSelector';
-import { toggleTheme } from '../features/theme/themeSlice';
-import { logout } from '../features/auth/authSlice';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { Routes as R } from '../constants/routes';
 
 const SettingsPage: React.FC = () => {
-  const dispatch   = useAppDispatch();
-  const navigate   = useNavigate();
-  const theme      = useAppSelector((s) => s.theme.mode);
-  const isDark     = theme === 'dark';
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
 
   const [showPwForm, setShowPwForm] = useState(false);
   const [pw, setPw]                 = useState({ current: '', next: '', confirm: '' });
 
   const handleLogout = () => {
-    dispatch(logout());
+    logout();
     navigate(R.login);
     toast.info('You have been logged out.');
   };
@@ -43,18 +41,13 @@ const SettingsPage: React.FC = () => {
       {/* ── Appearance ── */}
       <div className="ig-settings-card">
         <p className="ig-settings-card-head">Appearance</p>
-        <div className="ig-settings-row" onClick={() => dispatch(toggleTheme())}>
+        <div className="ig-settings-row" onClick={toggleTheme}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {isDark ? <FaMoon style={{ color: 'var(--ig-text-2)' }} /> : <FaSun style={{ color: 'var(--ig-text-2)' }} />}
             <span className="ig-settings-row-label">Dark mode</span>
           </div>
           <label className="ig-toggle" onClick={(e) => e.stopPropagation()}>
-            <input
-              type="checkbox"
-              checked={isDark}
-              onChange={() => dispatch(toggleTheme())}
-              readOnly
-            />
+            <input type="checkbox" checked={isDark} onChange={toggleTheme} readOnly />
             <span className="ig-toggle-slider" />
           </label>
         </div>
@@ -80,13 +73,12 @@ const SettingsPage: React.FC = () => {
           <FaChevronRight className="ig-settings-row-icon" />
         </div>
 
-        {/* Inline change-password form */}
         {showPwForm && (
           <form onSubmit={handlePwSubmit} style={{ padding: '16px 20px', borderBottom: '1px solid var(--ig-border)' }}>
             {[
-              { label: 'Current password',  key: 'current'  as const },
-              { label: 'New password',      key: 'next'     as const },
-              { label: 'Confirm password',  key: 'confirm'  as const },
+              { label: 'Current password', key: 'current' as const },
+              { label: 'New password',     key: 'next'    as const },
+              { label: 'Confirm password', key: 'confirm' as const },
             ].map(({ label, key }) => (
               <div key={key} className="mb-2">
                 <label style={{ fontSize: '0.8rem', fontWeight: 600, display: 'block', marginBottom: 4 }}>
@@ -110,15 +102,9 @@ const SettingsPage: React.FC = () => {
             <button
               type="submit"
               style={{
-                background: 'var(--ig-accent)',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 'var(--ig-radius)',
-                padding: '7px 20px',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                marginTop: 4,
-                cursor: 'pointer',
+                background: 'var(--ig-accent)', color: '#fff', border: 'none',
+                borderRadius: 'var(--ig-radius)', padding: '7px 20px',
+                fontWeight: 600, fontSize: '0.875rem', marginTop: 4, cursor: 'pointer',
               }}
             >
               Change password
@@ -165,11 +151,7 @@ const SettingsPage: React.FC = () => {
 
       {/* ── Log out ── */}
       <div className="ig-settings-card">
-        <div
-          className="ig-settings-row"
-          onClick={handleLogout}
-          style={{ color: 'var(--ig-danger)' }}
-        >
+        <div className="ig-settings-row" onClick={handleLogout} style={{ color: 'var(--ig-danger)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <FaSignOutAlt />
             <span className="ig-settings-row-label" style={{ color: 'var(--ig-danger)' }}>Log out</span>

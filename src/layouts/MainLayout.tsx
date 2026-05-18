@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
-import { useAppDispatch } from '../hooks/useAppDispatch';
-import { useAppSelector } from '../hooks/useAppSelector';
-import { loadProfile } from '../features/auth/authSlice';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 
@@ -10,16 +9,14 @@ interface MainLayoutProps {
 }
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
-  const dispatch = useAppDispatch();
-  const theme  = useAppSelector((state) => state.theme.mode);
-  const { user, token } = useAppSelector((state) => state.auth);
+  const { theme } = useTheme();
+  const { user, token, loadProfile } = useAuth();
 
-  // Only fetch profile when we have a token but no user data (e.g. after page refresh)
   useEffect(() => {
     if (token && !user) {
-      dispatch(loadProfile());
+      loadProfile();
     }
-  }, [dispatch, token, user]);
+  }, [token, user, loadProfile]);
 
   return (
     <div className={`app-shell ${theme}`}>

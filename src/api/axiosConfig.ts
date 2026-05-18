@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios';
-import { API_BASE_URL, STORAGE_TOKEN_KEY } from '../constants/app';
+import { API_BASE_URL, STORAGE_TOKEN_KEY, STORAGE_USER_ID_KEY } from '../constants/app';
 import { ApiError } from '../types/api';
 
 // Create the Axios instance pointing at the Spring Cloud Gateway
@@ -9,11 +9,15 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// ── Request interceptor: attach JWT Bearer token ──
+// ── Request interceptor: attach JWT Bearer token + X-User-Id ──
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  const token  = localStorage.getItem(STORAGE_TOKEN_KEY);
+  const userId = localStorage.getItem(STORAGE_USER_ID_KEY);
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  if (userId && config.headers) {
+    config.headers['X-User-Id'] = userId;
   }
   return config;
 });

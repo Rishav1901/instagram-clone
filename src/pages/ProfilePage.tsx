@@ -1,34 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FaThLarge, FaPlay, FaBookmark, FaHeart, FaRegComment, FaCog } from 'react-icons/fa';
-import { useAppDispatch } from '../hooks/useAppDispatch';
-import { useAppSelector } from '../hooks/useAppSelector';
-import { fetchUserPosts, openCreatePost } from '../features/posts/postsSlice';
-import { followUser, unfollowUser, checkFollowing } from '../features/follow/followSlice';
+import { useAuth } from '../context/AuthContext';
+import { postApi } from '../api/postApi';
+import { followApi } from '../api/followApi';
+import api from '../api/axiosConfig';
+import FollowButton from '../components/user/FollowButton';
 import { Routes as R } from '../constants/routes';
 import { UserProfile } from '../types/auth';
-import { toast } from 'react-toastify';
-import api from '../api/axiosConfig';
+import { PostItem } from '../types/post';
 
 type TabKey = 'posts' | 'reels' | 'saved';
 
 const ProfilePage: React.FC = () => {
-  const dispatch               = useAppDispatch();
-  const [searchParams]         = useSearchParams();
-  const { user: currentUser }  = useAppSelector((s) => s.auth);
-  const { userPosts, loading } = useAppSelector((s) => s.posts);
-  const { isFollowing, loading: followLoading } = useAppSelector((s) => s.follow);
+  const [searchParams]       = useSearchParams();
+  const { user: currentUser, openCreatePost } = useAuth();
 
-  const [tab, setTab]                   = useState<TabKey>('posts');
-  const [followerDelta, setFollowerDelta] = useState(0);
-  const [viewedUser, setViewedUser]       = useState<UserProfile | null>(null);
+  const [userPosts,     setUserPosts]     = useState<PostItem[]>([]);
+  const [postsLoading,  setPostsLoading]  = useState(false);
+  const [viewedUser,    setViewedUser]    = useState<UserProfile | null>(null);
   const [viewedLoading, setViewedLoading] = useState(false);
+  const [isFollowing,   setIsFollowing]   = useState(false);
+  const [followerDelta, setFollowerDelta] = useState(0);
+  const [tab,           setTab]           = useState<TabKey>('posts');
 
   const viewingUsername = searchParams.get('u');
   const isOwnProfile    = !viewingUsername || viewingUsername === currentUser?.username;
   const profileUser     = isOwnProfile ? currentUser : viewedUser;
 
-  // Fetch other user's profile when visiting a different profile
+  // Fetch other user profile
   useEffect(() => {
     if (!isOwnProfile && viewingUsername) {
       setViewedLoading(true);
@@ -41,33 +41,30 @@ const ProfilePage: React.FC = () => {
     }
   }, [viewingUsername, isOwnProfile]);
 
+  // Fetch user posts
   useEffect(() => {
     const uid = isOwnProfile ? currentUser?.id : viewedUser?.id;
-    if (uid) dispatch(fetchUserPosts(uid));
-  }, [dispatch, currentUser?.id, isOwnProfile, viewedUser?.id]);
+    if (!uid) return;
+    setPostsLoading(true);
+    postApi.getUserPosts(uid)
+      .then((r) => setUserPosts((r.data as any)?.data ?? []))
+      .catch(() => setUserPosts([]))
+      .finally(() => setPostsLoading(false));
+  }, [currentUser?.id, isOwnProfile, viewedUser?.id]);
 
+  // Check follow status
   useEffect(() => {
     setFollowerDelta(0);
     if (!isOwnProfile && viewedUser?.id) {
-      dispatch(checkFollowing(viewedUser.id));
+      followApi.checkFollowStatus(viewedUser.id)
+        .then((r) => setIsFollowing(Boolean((r.data as any)?.data?.isFollowing)))
+        .catch(() => setIsFollowing(false));
     }
-  }, [dispatch, isOwnProfile, viewedUser?.id]);
+  }, [isOwnProfile, viewedUser?.id]);
 
-  const handleFollowToggle = async () => {
-    if (!profileUser?.id) return;
-    setFollowerDelta((d) => d + (isFollowing ? -1 : 1));
-    try {
-      if (isFollowing) {
-        await dispatch(unfollowUser(profileUser.id)).unwrap();
-        toast.success(`Unfollowed ${profileUser.username}`);
-      } else {
-        await dispatch(followUser(profileUser.id)).unwrap();
-        toast.success(`Following ${profileUser.username}`);
-      }
-    } catch (err: any) {
-      setFollowerDelta((d) => d + (isFollowing ? 1 : -1));
-      toast.error(err ?? 'Action failed.');
-    }
+  const handleFollowToggle = (nowFollowing: boolean) => {
+    setIsFollowing(nowFollowing);
+    setFollowerDelta((d) => d + (nowFollowing ? 1 : -1));
   };
 
   if (!currentUser) {
@@ -118,26 +115,21 @@ const ProfilePage: React.FC = () => {
               {isOwnProfile ? (
                 <>
                   <Link to={R.editProfile} className="ig-btn-edit">Edit profile</Link>
-                  <button
-                    className="ig-btn-edit"
-                    type="button"
-                    onClick={() => dispatch(openCreatePost())}
-                  >
+                  <button className="ig-btn-edit" type="button" onClick={openCreatePost}>
                     + Post
                   </button>
                   <Link to={R.settings} className="ig-btn-edit" style={{ padding: '6px 10px' }} aria-label="Settings">
                     <FaCog />
                   </Link>
                 </>
-              ) : (
-                <button
-                  className={`ig-btn-follow${isFollowing ? ' following' : ''}`}
-                  type="button"
-                  disabled={followLoading}
-                  onClick={handleFollowToggle}
-                >
-                  {followLoading ? '…' : isFollowing ? 'Following' : 'Follow'}
-                </button>
+              ) : profileUser && (
+                <FollowButton
+                  userId={profileUser.id}
+                  username={profileUser.username}
+                  initialFollowing={isFollowing}
+                  variant="profile"
+                  onToggle={handleFollowToggle}
+                />
               )}
             </div>
           </div>
@@ -197,7 +189,7 @@ const ProfilePage: React.FC = () => {
       </div>
 
       {/* ── Post grid ── */}
-      {loading ? (
+      {postsLoading ? (
         <div className="ig-post-grid">
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <div key={n} className="ig-grid-item ig-grid-skeleton" />

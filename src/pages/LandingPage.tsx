@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAppSelector } from '../hooks/useAppSelector';
+import { useAuth } from '../context/AuthContext';
 import { Routes as R } from '../constants/routes';
 
 const FOOTER_LINKS = [
@@ -29,7 +29,7 @@ const IgIcon = ({ size = 50 }: { size?: number }) => (
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAppSelector((s) => s.auth);
+  const { isAuthenticated } = useAuth();
 
   // If already logged in, go to feed
   React.useEffect(() => {

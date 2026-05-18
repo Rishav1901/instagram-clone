@@ -4,26 +4,22 @@ import {
   FaHome, FaSearch, FaCompass, FaHeart, FaMoon, FaSun,
   FaUserCircle, FaPlusSquare,
 } from 'react-icons/fa';
-import { useAppDispatch } from '../../hooks/useAppDispatch';
-import { useAppSelector } from '../../hooks/useAppSelector';
-import { logout } from '../../features/auth/authSlice';
-import { toggleTheme } from '../../features/theme/themeSlice';
-import { openCreatePost } from '../../features/posts/postsSlice';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { APP_NAME } from '../../constants/app';
 import { Routes as R } from '../../constants/routes';
 
 export const Navbar: React.FC = () => {
-  const dispatch   = useAppDispatch();
   const navigate   = useNavigate();
   const location   = useLocation();
-  const { isAuthenticated, user } = useAppSelector((s) => s.auth);
-  const theme      = useAppSelector((s) => s.theme.mode);
-  const isDark     = theme === 'dark';
+  const { isAuthenticated, user, logout, openCreatePost } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
 
   const onSearchPage = location.pathname === R.search;
 
   const handleLogout = () => {
-    dispatch(logout());
+    logout();
     navigate(R.login);
   };
 
@@ -38,7 +34,7 @@ export const Navbar: React.FC = () => {
             {APP_NAME}
           </Link>
 
-          {/* Search bar — desktop only, hidden on the search page itself */}
+          {/* Search bar — desktop only, hidden on search page */}
           {isAuthenticated && !onSearchPage && (
             <button
               type="button"
@@ -58,7 +54,6 @@ export const Navbar: React.FC = () => {
           <div className="ig-nav-icons">
             {isAuthenticated ? (
               <>
-                {/* Home */}
                 <NavLink
                   className={({ isActive }) => `ig-icon-btn${isActive ? ' active' : ''}`}
                   to={R.feed} title="Home"
@@ -66,7 +61,6 @@ export const Navbar: React.FC = () => {
                   <FaHome />
                 </NavLink>
 
-                {/* Search — mobile only */}
                 <NavLink
                   className={({ isActive }) => `ig-icon-btn d-lg-none${isActive ? ' active' : ''}`}
                   to={R.search} title="Search"
@@ -74,7 +68,6 @@ export const Navbar: React.FC = () => {
                   <FaSearch />
                 </NavLink>
 
-                {/* Explore */}
                 <NavLink
                   className={({ isActive }) => `ig-icon-btn d-none d-lg-flex${isActive ? ' active' : ''}`}
                   to={R.trending} title="Explore"
@@ -82,17 +75,15 @@ export const Navbar: React.FC = () => {
                   <FaCompass />
                 </NavLink>
 
-                {/* Create */}
                 <button
                   className="ig-icon-btn d-none d-lg-flex"
                   title="New post"
                   type="button"
-                  onClick={() => dispatch(openCreatePost())}
+                  onClick={openCreatePost}
                 >
                   <FaPlusSquare />
                 </button>
 
-                {/* Notifications */}
                 <NavLink
                   className={({ isActive }) => `ig-icon-btn d-none d-lg-flex${isActive ? ' active' : ''}`}
                   to={R.notifications} title="Notifications"
@@ -100,10 +91,9 @@ export const Navbar: React.FC = () => {
                   <FaHeart />
                 </NavLink>
 
-                {/* Theme toggle */}
                 <button
                   className="ig-icon-btn"
-                  onClick={() => dispatch(toggleTheme())}
+                  onClick={toggleTheme}
                   title={isDark ? 'Switch to light' : 'Switch to dark'}
                   type="button"
                 >

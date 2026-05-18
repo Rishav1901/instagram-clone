@@ -64,19 +64,6 @@
       "followersCount": 3210,
       "followingCount": 198,
       "postsCount": 2
-    },
-    {
-      "id": "u1779018793190",
-      "name": "Rishav Kumar",
-      "email": "rishavkumar@gmail.com",
-      "username": "rishav_kumar",
-      "password": "hashed",
-      "avatar": "https://i.pravatar.cc/150?u=rishav_kumar",
-      "bio": "",
-      "website": "",
-      "followersCount": 0,
-      "followingCount": 0,
-      "postsCount": 0
     }
   ],
   "posts": [
@@ -105,7 +92,7 @@
         "TechLife",
         "DeveloperLife"
       ],
-      "likes": 215,
+      "likes": 216,
       "comments": 31,
       "privacy": "public",
       "createdAt": "2026-05-16T14:20:00Z"
@@ -216,7 +203,54 @@
       "createdAt": "2026-05-10T18:00:00Z"
     }
   ],
-  "likes": [],
+  "likes": [
+    {
+      "id": "l1779134790042",
+      "postId": "p2",
+      "userId": "u1"
+    }
+  ],
+  "comments": [
+    {
+      "id": "c1",
+      "postId": "p1",
+      "userId": "u1",
+      "username": "alex_rivera",
+      "text": "Absolutely stunning shot 🔥",
+      "createdAt": "2026-05-17T11:00:00Z"
+    },
+    {
+      "id": "c2",
+      "postId": "p3",
+      "userId": "u2",
+      "username": "priya.sharma",
+      "text": "Can't wait for that recipe! 😍",
+      "createdAt": "2026-05-16T10:00:00Z"
+    },
+    {
+      "id": "c3",
+      "postId": "p7",
+      "userId": "u4",
+      "username": "sofia.patel",
+      "text": "Which trail is this? Looks amazing!",
+      "createdAt": "2026-05-12T09:00:00Z"
+    },
+    {
+      "id": "c1779134793878",
+      "postId": "p2",
+      "userId": "u1",
+      "username": "alex_rivera",
+      "text": "name",
+      "createdAt": "2026-05-18T20:06:33.878Z"
+    }
+  ],
+  "savedPosts": [
+    {
+      "id": "s1779134798247",
+      "postId": "p2",
+      "userId": "u1"
+    }
+  ],
   "follows": [
     {
       "id": "f1",
@@ -249,7 +283,7 @@
       "followingId": "u2"
     },
     {
-      "id": "f1779018708196",
+      "id": "f7",
       "followerId": "u1",
       "followingId": "u3"
     }
@@ -290,6 +324,18 @@
       "title": "#Design",
       "count": "12k",
       "description": "Creative design work"
+    },
+    {
+      "id": "h7",
+      "title": "#Nature",
+      "count": "22k",
+      "description": "The great outdoors"
+    },
+    {
+      "id": "h8",
+      "title": "#Lifestyle",
+      "count": "19k",
+      "description": "Living your best life"
     }
   ],
   "notifications": [
@@ -322,7 +368,7 @@
     },
     {
       "id": "n4",
-      "type": "mention",
+      "type": "like",
       "fromUserId": "u5",
       "postId": "p3",
       "targetUserId": "u1",
@@ -338,5 +384,7 @@
       "read": true,
       "createdAt": "2026-05-16T15:00:00Z"
     }
-  ]
+  ],
+  "resetTokens": [],
+  "searchHistory": []
 }

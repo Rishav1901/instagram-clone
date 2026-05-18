@@ -1,109 +1,63 @@
-import React, { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FaLock, FaEye, FaEyeSlash, FaCheckCircle, FaEnvelope } from 'react-icons/fa';
+import { FaLock, FaEnvelope } from 'react-icons/fa';
+import { forgotPasswordRequest } from '../api/authApi';
 import { Routes as R } from '../constants/routes';
 
-const OTP_LEN  = 6;
-const DEMO_OTP = '123456';
-const PWD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,16}$/;
-
-type Step = 'email' | 'otp' | 'password' | 'done';
-
-const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-const STEPS: Step[] = ['email', 'otp', 'password'];
-
 const ForgotPasswordPage: React.FC = () => {
-  const navigate = useNavigate();
+  const [email,   setEmail]   = useState('');
+  const [loading, setLoading] = useState(false);
+  const [sent,    setSent]    = useState(false);
 
-  const [step,     setStep]     = useState<Step>('email');
-  const [email,    setEmail]    = useState('');
-  const [otp,      setOtp]      = useState<string[]>(Array(OTP_LEN).fill(''));
-  const [password, setPassword] = useState('');
-  const [confirm,  setConfirm]  = useState('');
-  const [showPwd,  setShowPwd]  = useState(false);
-  const [showCfm,  setShowCfm]  = useState(false);
-  const [loading,  setLoading]  = useState(false);
-
-  const otpRefs = useRef<Array<HTMLInputElement | null>>(Array(OTP_LEN).fill(null));
-
-  const stepIndex = STEPS.indexOf(step);
-
-  /* ── Step 1 ── */
-  const handleSendOtp = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) { toast.error('Please enter your email.'); return; }
     setLoading(true);
-    await delay(700);
-    setLoading(false);
-    toast.success('OTP sent! Check your email.');
-    setStep('otp');
+    try {
+      await forgotPasswordRequest(email.trim());
+      setSent(true);
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Email not found. Please check and try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  /* ── OTP helpers ── */
-  const handleOtpChange = (idx: number, val: string) => {
-    const digit = val.replace(/\D/g, '').slice(-1);
-    const next  = [...otp];
-    next[idx]   = digit;
-    setOtp(next);
-    if (digit && idx < OTP_LEN - 1) otpRefs.current[idx + 1]?.focus();
-  };
-  const handleOtpKeyDown = (idx: number, e: React.KeyboardEvent) => {
-    if (e.key === 'Backspace' && !otp[idx] && idx > 0) otpRefs.current[idx - 1]?.focus();
-    if (e.key === 'ArrowLeft'  && idx > 0)             otpRefs.current[idx - 1]?.focus();
-    if (e.key === 'ArrowRight' && idx < OTP_LEN - 1)  otpRefs.current[idx + 1]?.focus();
-  };
-  const handleOtpPaste = (e: React.ClipboardEvent) => {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LEN);
-    if (!pasted) return;
-    e.preventDefault();
-    const next = [...otp];
-    pasted.split('').forEach((d, i) => { next[i] = d; });
-    setOtp(next);
-    otpRefs.current[Math.min(pasted.length, OTP_LEN - 1)]?.focus();
-  };
-
-  /* ── Step 2 ── */
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = otp.join('');
-    if (code.length < OTP_LEN) { toast.error('Enter all 6 digits.'); return; }
-    setLoading(true);
-    await delay(700);
-    setLoading(false);
-    if (code !== DEMO_OTP) { toast.error('Incorrect OTP. Please try again.'); return; }
-    toast.success('OTP verified!');
-    setStep('password');
-  };
-
-  /* ── Step 3 ── */
-  const pwdErr     = password && !PWD_RULE.test(password)
-    ? '8–16 chars · uppercase · lowercase · number · special char'
-    : '';
-  const confirmErr = confirm && confirm !== password ? 'Passwords do not match' : '';
-  const canReset   = !!password && !pwdErr && confirm === password && !loading;
-
-  const handleReset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canReset) return;
-    setLoading(true);
-    await delay(700);
-    setLoading(false);
-    setStep('done');
-    toast.success('Password updated! Please log in.');
-    setTimeout(() => navigate(R.login), 2500);
-  };
-
-  /* ── Done screen ── */
-  if (step === 'done') {
+  /* ── Sent state ── */
+  if (sent) {
     return (
       <div className="ig-center-auth">
-        <div className="fp-card" style={{ textAlign: 'center' }}>
-          <div className="fp-success-icon"><FaCheckCircle /></div>
-          <h2 className="fp-title" style={{ marginTop: 12 }}>All done!</h2>
-          <p className="fp-sub">Your password has been updated successfully.</p>
-          <Link to={R.login} className="fp-btn" style={{ textDecoration: 'none', display: 'block', textAlign: 'center' }}>
+        <div className="ig-auth-card" style={{ textAlign: 'center' }}>
+          <div
+            style={{
+              width: 64, height: 64,
+              border: '2px solid var(--ig-accent)',
+              borderRadius: '50%',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '1.6rem', color: 'var(--ig-accent)',
+              marginBottom: 16,
+            }}
+          >
+            <FaEnvelope />
+          </div>
+          <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: 8 }}>Check your email</h2>
+          <p style={{ fontSize: '0.85rem', color: 'var(--ig-text-2)', marginBottom: 20, lineHeight: 1.5 }}>
+            We sent a password reset link to <strong style={{ color: 'var(--ig-text)' }}>{email}</strong>.
+            Click the link in that email to choose a new password.
+          </p>
+          <p style={{ fontSize: '0.78rem', color: 'var(--ig-text-2)', marginBottom: 20 }}>
+            The link expires in <strong>15 minutes</strong>. Didn't receive it? Check your spam folder
+            or{' '}
+            <button
+              type="button"
+              onClick={() => setSent(false)}
+              style={{ background: 'none', border: 'none', color: 'var(--ig-accent)', fontWeight: 600, cursor: 'pointer', padding: 0, fontSize: 'inherit' }}
+            >
+              try again
+            </button>.
+          </p>
+          <Link to={R.login} className="ig-auth-btn" style={{ textDecoration: 'none', display: 'block', textAlign: 'center' }}>
             Back to login
           </Link>
         </div>
@@ -111,137 +65,70 @@ const ForgotPasswordPage: React.FC = () => {
     );
   }
 
+  /* ── Email form ── */
   return (
     <div className="ig-center-auth">
-      <div className="fp-card">
-
-        {/* Step dots */}
-        <div className="fp-steps">
-          {STEPS.map((s, i) => (
-            <div key={s} className={`fp-dot${i === stepIndex ? ' active' : i < stepIndex ? ' done' : ''}`} />
-          ))}
+      <div className="ig-auth-card">
+        <div style={{ textAlign: 'center', marginBottom: 20 }}>
+          <div
+            style={{
+              width: 64, height: 64,
+              border: '2px solid var(--ig-text)',
+              borderRadius: '50%',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '1.6rem',
+              marginBottom: 12,
+            }}
+          >
+            <FaLock />
+          </div>
+          <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: 4 }}>Trouble logging in?</h2>
+          <p style={{ fontSize: '0.82rem', color: 'var(--ig-text-2)', margin: 0 }}>
+            Enter your email and we'll send you a link to reset your password.
+          </p>
         </div>
 
-        {/* STEP 1 — Email */}
-        {step === 'email' && (
-          <>
-            <div className="fp-icon-ring"><FaLock /></div>
-            <h2 className="fp-title">Trouble logging in?</h2>
-            <p className="fp-sub">Enter your email and we'll send you a verification code.</p>
-            <form onSubmit={handleSendOtp} className="fp-form">
-              <input
-                className="fp-input"
-                type="email"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoFocus
-                autoComplete="email"
-                disabled={loading}
-              />
-              <button type="submit" className="fp-btn" disabled={loading || !email.trim()}>
-                {loading ? <span className="fp-spinner" /> : 'Send OTP'}
-              </button>
-            </form>
-          </>
-        )}
+        <form onSubmit={handleSubmit}>
+          <input
+            className="ig-auth-input"
+            type="email"
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoFocus
+            autoComplete="email"
+            disabled={loading}
+            style={{ marginBottom: 12 }}
+          />
+          <button
+            type="submit"
+            className="ig-auth-btn"
+            disabled={loading || !email.trim()}
+          >
+            {loading ? 'Sending…' : 'Send reset link'}
+          </button>
+        </form>
 
-        {/* STEP 2 — OTP */}
-        {step === 'otp' && (
-          <>
-            <div className="fp-icon-ring" style={{ borderColor: 'var(--ig-accent)', color: 'var(--ig-accent)' }}>
-              <FaEnvelope />
-            </div>
-            <h2 className="fp-title">Enter verification code</h2>
-            <p className="fp-sub">We sent a 6-digit code to <strong>{email}</strong>.</p>
-            <form onSubmit={handleVerifyOtp} className="fp-form">
-              <div className="fp-otp-row" onPaste={handleOtpPaste}>
-                {otp.map((digit, i) => (
-                  <input
-                    key={i}
-                    ref={(el) => { otpRefs.current[i] = el; }}
-                    className={`fp-otp-box${digit ? ' filled' : ''}`}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleOtpChange(i, e.target.value)}
-                    onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                    autoFocus={i === 0}
-                  />
-                ))}
-              </div>
-              <button
-                type="submit"
-                className="fp-btn"
-                style={{ marginTop: 8 }}
-                disabled={loading || otp.join('').length < OTP_LEN}
-              >
-                {loading ? <span className="fp-spinner" /> : 'Verify code'}
-              </button>
-            </form>
-            <button
-              type="button"
-              className="fp-resend-btn"
-              onClick={() => { setOtp(Array(OTP_LEN).fill('')); setStep('email'); }}
-            >
-              Resend code
-            </button>
-          </>
-        )}
-
-        {/* STEP 3 — New password */}
-        {step === 'password' && (
-          <>
-            <div className="fp-icon-ring" style={{ borderColor: 'var(--ig-accent)', color: 'var(--ig-accent)' }}>
-              <FaLock />
-            </div>
-            <h2 className="fp-title">Create new password</h2>
-            <p className="fp-sub">Must be 8–16 characters with uppercase, lowercase, number &amp; special character.</p>
-            <form onSubmit={handleReset} className="fp-form">
-              <div className="fp-pwd-field">
-                <input
-                  className={`fp-input${pwdErr ? ' err' : ''}`}
-                  type={showPwd ? 'text' : 'password'}
-                  placeholder="New password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoFocus
-                  autoComplete="new-password"
-                />
-                <button type="button" className="fp-eye" onClick={() => setShowPwd(v => !v)} tabIndex={-1}>
-                  {showPwd ? <FaEyeSlash /> : <FaEye />}
-                </button>
-              </div>
-              {pwdErr && <p className="fp-field-err">{pwdErr}</p>}
-
-              <div className="fp-pwd-field">
-                <input
-                  className={`fp-input${confirmErr ? ' err' : ''}`}
-                  type={showCfm ? 'text' : 'password'}
-                  placeholder="Confirm new password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  autoComplete="new-password"
-                />
-                <button type="button" className="fp-eye" onClick={() => setShowCfm(v => !v)} tabIndex={-1}>
-                  {showCfm ? <FaEyeSlash /> : <FaEye />}
-                </button>
-              </div>
-              {confirmErr && <p className="fp-field-err">{confirmErr}</p>}
-
-              <button type="submit" className="fp-btn" disabled={!canReset}>
-                {loading ? <span className="fp-spinner" /> : 'Reset password'}
-              </button>
-            </form>
-          </>
-        )}
-
-        {/* Back to login — inside the card */}
-        <div className="fp-card-footer">
-          <Link to={R.login} className="fp-back-link">← Back to login</Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0' }}>
+          <div style={{ flex: 1, height: 1, background: 'var(--ig-border)' }} />
+          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ig-text-2)' }}>OR</span>
+          <div style={{ flex: 1, height: 1, background: 'var(--ig-border)' }} />
         </div>
+
+        <Link to={R.register} style={{ display: 'block', textAlign: 'center', fontWeight: 600, fontSize: '0.875rem', color: 'var(--ig-text)', textDecoration: 'none' }}>
+          Create new account
+        </Link>
       </div>
+
+      <div className="ig-auth-card ig-signup-card">
+        <Link to={R.login} style={{ fontWeight: 600, color: 'var(--ig-text-2)', fontSize: '0.875rem' }}>
+          Back to login
+        </Link>
+      </div>
+
+      <p style={{ fontSize: '0.72rem', color: 'var(--ig-text-2)', textAlign: 'center', marginTop: 8 }}>
+        Instagram from Meta
+      </p>
     </div>
   );
 };

@@ -1,45 +1,38 @@
 import React, { useState } from 'react';
 import { Formik, Form, Field } from 'formik';
 import { toast } from 'react-toastify';
-import { useAppSelector } from '../hooks/useAppSelector';
+import { useAuth } from '../context/AuthContext';
+import { uploadProfilePictureRequest } from '../api/authApi';
 import { FaCamera } from 'react-icons/fa';
 
 const EditProfilePage: React.FC = () => {
-  const { user } = useAppSelector((s) => s.auth);
+  const { user, updateUser } = useAuth();
   const [avatarPreview, setAvatarPreview] = useState<string>(
     user?.avatar || `https://i.pravatar.cc/150?img=1`
   );
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      setAvatarPreview(url);
+      setAvatarFile(file);
+      setAvatarPreview(URL.createObjectURL(file));
     }
   };
 
   return (
-    <div
-      style={{
-        maxWidth: 680,
-        margin: '0 auto',
-        padding: '24px 20px',
-      }}
-    >
+    <div style={{ maxWidth: 680, margin: '0 auto', padding: '24px 20px' }}>
       <div className="ig-card p-4">
         <h4 style={{ fontWeight: 600, marginBottom: 24 }}>Edit profile</h4>
 
         {/* Avatar picker */}
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 20,
+            display: 'flex', alignItems: 'center', gap: 20,
             background: 'var(--ig-surface-2)',
             border: '1px solid var(--ig-border)',
             borderRadius: 'var(--ig-radius)',
-            padding: '16px 20px',
-            marginBottom: 24,
+            padding: '16px 20px', marginBottom: 24,
           }}
         >
           <div style={{ position: 'relative' }}>
@@ -51,17 +44,12 @@ const EditProfilePage: React.FC = () => {
             <label
               htmlFor="avatar-upload"
               style={{
-                position: 'absolute',
-                bottom: 0, right: 0,
+                position: 'absolute', bottom: 0, right: 0,
                 width: 20, height: 20,
-                background: 'var(--ig-accent)',
-                color: '#fff',
+                background: 'var(--ig-accent)', color: '#fff',
                 borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                fontSize: '0.65rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', fontSize: '0.65rem',
               }}
             >
               <FaCamera />
@@ -93,23 +81,30 @@ const EditProfilePage: React.FC = () => {
             username: user?.username || '',
             bio:      user?.bio      || '',
             email:    user?.email    || '',
-            website:  '',
+            website:  user?.website  || '',
           }}
-          onSubmit={(_values, { setSubmitting }) => {
-            // Wire to userService.updateProfile() once backend is ready
-            setTimeout(() => {
+          onSubmit={async (values, { setSubmitting }) => {
+            try {
+              if (avatarFile && user?.id) {
+                await uploadProfilePictureRequest(user.id, avatarFile);
+                setAvatarFile(null);
+              }
+              await updateUser(values);
               toast.success('Profile saved.');
+            } catch (err: any) {
+              toast.error(err?.message || 'Failed to save profile.');
+            } finally {
               setSubmitting(false);
-            }, 600);
+            }
           }}
         >
           {({ isSubmitting }) => (
             <Form>
               {[
-                { name: 'name',     label: 'Name',     type: 'text' },
-                { name: 'username', label: 'Username', type: 'text' },
-                { name: 'website',  label: 'Website',  type: 'url'  },
-                { name: 'email',    label: 'Email',    type: 'email'},
+                { name: 'name',     label: 'Name',     type: 'text'  },
+                { name: 'username', label: 'Username', type: 'text'  },
+                { name: 'website',  label: 'Website',  type: 'url'   },
+                { name: 'email',    label: 'Email',    type: 'email' },
               ].map(({ name, label, type }) => (
                 <div key={name} className="mb-3">
                   <label
@@ -133,7 +128,6 @@ const EditProfilePage: React.FC = () => {
                 </div>
               ))}
 
-              {/* Bio textarea */}
               <div className="mb-4">
                 <label
                   htmlFor="bio"
@@ -161,14 +155,9 @@ const EditProfilePage: React.FC = () => {
                 type="submit"
                 disabled={isSubmitting}
                 style={{
-                  background: 'var(--ig-accent)',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 'var(--ig-radius)',
-                  padding: '8px 20px',
-                  fontWeight: 600,
-                  fontSize: '0.875rem',
-                  cursor: 'pointer',
+                  background: 'var(--ig-accent)', color: '#fff', border: 'none',
+                  borderRadius: 'var(--ig-radius)', padding: '8px 20px',
+                  fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer',
                 }}
               >
                 {isSubmitting ? 'Saving…' : 'Submit'}

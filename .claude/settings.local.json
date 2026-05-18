@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "PowerShell(try { \\(Get-WmiObject Win32_Process -Filter \"ProcessId=4556\"\\).CommandLine } catch { \"Cannot get process info\" })"
     ]
   }
 }

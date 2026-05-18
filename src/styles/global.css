@@ -1119,13 +1119,7 @@ body.dark .ig-fb-btn { color: #7eaadb; }
 .ig-suggestion-info { flex: 1; min-width: 0; }
 .ig-suggestion-name { font-weight: 600; font-size: 0.78rem; margin: 0; }
 .ig-suggestion-sub  { font-size: 0.72rem; color: var(--ig-text-2); margin: 0; }
-.ig-suggestion-follow {
-  margin-left: auto;
-  color: var(--ig-accent); font-weight: 600; font-size: 0.78rem;
-  background: none; border: none; cursor: pointer; white-space: nowrap;
-}
-.ig-suggestion-follow:hover { color: var(--ig-accent-dk); }
-.ig-suggestion-follow.following { color: var(--ig-text-2); }
+/* ig-suggestion-follow — use .ig-follow-btn--text instead */
 
 .ig-sidebar-footer {
   margin-top: 24px;
@@ -1406,17 +1400,7 @@ body.dark .ig-fb-btn { color: #7eaadb; }
 .ig-suggestion-av   { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .ig-suggestion-name { font-weight: 600; font-size: 0.78rem; line-height: 1.2; }
 .ig-suggestion-sub  { font-size: 0.72rem; color: var(--ig-text-2); }
-.ig-suggestion-follow {
-  margin-left: auto;
-  color: var(--ig-accent);
-  font-weight: 600;
-  font-size: 0.78rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.ig-suggestion-follow:hover { color: var(--ig-accent-dk); }
+/* ig-suggestion-follow — use .ig-follow-btn--text instead */
 
 .ig-sidebar-footer { color: var(--ig-text-2); font-size: 0.7rem; line-height: 1.7; margin-top: 20px; }
 .ig-sidebar-footer a { color: var(--ig-text-2); }
@@ -1444,24 +1428,88 @@ body.dark .ig-fb-btn { color: #7eaadb; }
 .ig-user-handle{ font-size: 0.8rem; color: var(--ig-text-2); }
 .ig-user-bio   { font-size: 0.78rem; color: var(--ig-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* ── Unified follow button ──────────────────────────────────── */
 .ig-follow-btn {
-  background: var(--ig-accent);
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: none;
   border-radius: 8px;
-  padding: 6px 16px;
-  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.2s;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, border-color 0.18s, opacity 0.18s;
+  user-select: none;
 }
-.ig-follow-btn:hover { background: var(--ig-accent-dk); }
-.ig-follow-btn.following {
+.ig-follow-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.ig-follow-btn-icon { display: flex; align-items: center; font-size: 0.8em; }
+
+/* spinner shown while loading */
+.ig-follow-spinner {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: ig-spin 0.6s linear infinite;
+}
+@keyframes ig-spin { to { transform: rotate(360deg); } }
+
+/* ── pill variant (UserCard / SearchPage) ── */
+.ig-follow-btn--pill {
+  background: var(--ig-accent);
+  color: #fff;
+  padding: 6px 16px;
+  font-size: 0.8rem;
+}
+.ig-follow-btn--pill:hover:not(:disabled) { background: var(--ig-accent-dk); }
+.ig-follow-btn--pill.following {
   background: var(--ig-surface-2);
   color: var(--ig-text);
   border: 1px solid var(--ig-border);
 }
-.ig-follow-btn.following:hover { background: var(--ig-border); }
+.ig-follow-btn--pill.following:hover:not(:disabled) { background: var(--ig-border); }
+.ig-follow-btn--pill.unfollow {
+  background: #fff0f0;
+  color: #e53935;
+  border: 1px solid #e53935;
+}
+body.dark .ig-follow-btn--pill.unfollow { background: rgba(229,57,53,0.12); color: #ef5350; border-color: #ef5350; }
+
+/* ── text variant (sidebar suggestions) ── */
+.ig-follow-btn--text {
+  background: none;
+  color: var(--ig-accent);
+  padding: 0;
+  font-size: 0.78rem;
+  border-radius: 4px;
+}
+.ig-follow-btn--text:hover:not(:disabled) { color: var(--ig-accent-dk); }
+.ig-follow-btn--text.following { color: var(--ig-text-2); }
+.ig-follow-btn--text.unfollow  { color: #e53935; }
+
+/* ── profile variant (ProfilePage) ── */
+.ig-follow-btn--profile {
+  background: var(--ig-accent);
+  color: #fff;
+  padding: 7px 22px;
+  font-size: 0.875rem;
+  border-radius: var(--ig-radius);
+}
+.ig-follow-btn--profile:hover:not(:disabled) { background: var(--ig-accent-dk); }
+.ig-follow-btn--profile.following {
+  background: var(--ig-surface-2);
+  color: var(--ig-text);
+  border: 1px solid var(--ig-border);
+}
+.ig-follow-btn--profile.following:hover:not(:disabled) { background: var(--ig-border); }
+.ig-follow-btn--profile.unfollow {
+  background: #fff0f0;
+  color: #e53935;
+  border: 1px solid #e53935;
+}
+body.dark .ig-follow-btn--profile.unfollow { background: rgba(229,57,53,0.12); color: #ef5350; border-color: #ef5350; }
 
 /* ============================================================
    PROFILE PAGE
@@ -1509,17 +1557,7 @@ body.dark .ig-fb-btn { color: #7eaadb; }
 }
 .ig-btn-edit:hover { background: var(--ig-border); }
 
-.ig-btn-follow-profile {
-  background: var(--ig-accent);
-  color: #fff;
-  border: none;
-  border-radius: var(--ig-radius);
-  padding: 7px 20px;
-  font-weight: 600;
-  font-size: 0.875rem;
-  transition: background 0.2s;
-}
-.ig-btn-follow-profile:hover { background: var(--ig-accent-dk); }
+/* .ig-btn-follow-profile removed — use .ig-follow-btn--profile instead */
 
 .ig-profile-stats {
   display: flex;
@@ -1760,29 +1798,6 @@ body.dark .ig-fb-btn { color: #7eaadb; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* Follow button */
-.ig-sp-follow {
-  background: #e8f0fe;
-  color: var(--ig-accent);
-  border: none;
-  border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s;
-  flex-shrink: 0;
-}
-.ig-sp-follow:hover { background: #d0e4fd; }
-.ig-sp-follow.following {
-  background: var(--ig-surface-2);
-  color: var(--ig-text);
-  border: 1px solid var(--ig-border);
-}
-body.dark .ig-sp-follow { background: rgba(0,149,246,0.15); }
-body.dark .ig-sp-follow.following { background: var(--ig-surface-2); }
 
 /* Remove button (recent searches) */
 .ig-sp-remove {

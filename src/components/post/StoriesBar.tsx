@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FaPlus } from 'react-icons/fa';
-import { useAppSelector } from '../../hooks/useAppSelector';
+import { useAuth } from '../../context/AuthContext';
 
 const STORY_USERS = [
   { id: 's1', handle: 'priya.sharma', avatar: 'https://i.pravatar.cc/150?img=5'  },
@@ -13,12 +13,11 @@ const STORY_USERS = [
 ];
 
 const StoriesBar: React.FC = () => {
-  const { user } = useAppSelector((s) => s.auth);
+  const { user } = useAuth();
   const [seen, setSeen] = useState<Set<string>>(new Set(['s3', 's5']));
 
   return (
     <div className="ig-stories-bar">
-      {/* Your Story */}
       <div className="ig-story-item">
         <div className="ig-story-ring ig-story-own">
           <img
