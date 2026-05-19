@@ -167,7 +167,14 @@ export const PostCard: React.FC<PostCardProps> = ({ post, currentUserId, onDelet
 
       {/* ── Image ── */}
       <div style={{ position: 'relative' }}>
-        <img className="ig-post-img" src={post.image} alt={post.caption} loading="lazy" />
+        <img
+          className="ig-post-img"
+          src={post.image}
+          alt={post.caption}
+          loading="lazy"
+          style={{ cursor: 'pointer' }}
+          onClick={() => setShowComments(true)}
+        />
         {heartAnim && (
           <div className="ig-heart-burst" aria-hidden="true"><FaHeart /></div>
         )}

@@ -77,7 +77,7 @@
         "Photography",
         "Portrait"
       ],
-      "likes": 342,
+      "likes": 343,
       "comments": 18,
       "privacy": "public",
       "createdAt": "2026-05-17T10:30:00Z"
@@ -137,7 +137,7 @@
         "Vibes",
         "Lifestyle"
       ],
-      "likes": 487,
+      "likes": 488,
       "comments": 22,
       "privacy": "public",
       "createdAt": "2026-05-14T11:10:00Z"
@@ -167,7 +167,7 @@
         "Hiking",
         "Nature"
       ],
-      "likes": 1540,
+      "likes": 1541,
       "comments": 89,
       "privacy": "public",
       "createdAt": "2026-05-12T06:15:00Z"
@@ -208,6 +208,21 @@
       "id": "l1779134790042",
       "postId": "p2",
       "userId": "u1"
+    },
+    {
+      "id": "l1779162336974",
+      "postId": "p1",
+      "userId": "u1"
+    },
+    {
+      "id": "l1779162756804",
+      "postId": "p7",
+      "userId": "u1"
+    },
+    {
+      "id": "l1779163138800",
+      "postId": "p5",
+      "userId": "u1"
     }
   ],
   "comments": [
@@ -242,12 +257,25 @@
       "username": "alex_rivera",
       "text": "name",
       "createdAt": "2026-05-18T20:06:33.878Z"
+    },
+    {
+      "id": "c1779162342235",
+      "postId": "p1",
+      "userId": "u1",
+      "username": "alex_rivera",
+      "text": "jj",
+      "createdAt": "2026-05-19T03:45:42.235Z"
     }
   ],
   "savedPosts": [
     {
-      "id": "s1779134798247",
-      "postId": "p2",
+      "id": "s1779162752226",
+      "postId": "p7",
+      "userId": "u1"
+    },
+    {
+      "id": "s1779163143698",
+      "postId": "p5",
       "userId": "u1"
     }
   ],

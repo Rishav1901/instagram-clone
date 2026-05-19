@@ -175,7 +175,7 @@ const toNotificationItem = (n) => {
 const toHashtag = (h) => {
   const raw = String(h.count || h.postsCount || 0);
   const num = raw.toLowerCase().endsWith('k') ? parseInt(raw) * 1000 : parseInt(raw) || 0;
-  return { id: h.id, title: h.title, postsCount: num, popularity: num, description: h.description || '' };
+  return { id: h.id, title: h.title, count: raw, postsCount: num, popularity: num, description: h.description || '' };
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -366,6 +366,19 @@ server.post('/api/users/:postId/comment', (req, res) => {
   };
   router.db.get('comments').push(comment).write();
   return okData(res, comment, 201);
+});
+
+// GET /api/users/saved — current user's saved posts
+server.get('/api/users/saved', (req, res) => {
+  const me = userFromRequest(req);
+  if (!me) return fail(res, 'Unauthorized', 401);
+  const savedIds = (db().savedPosts || [])
+    .filter(s => s.userId === me.id)
+    .map(s => s.postId);
+  const savedPosts = (db().posts || [])
+    .filter(p => savedIds.includes(p.id))
+    .map(p => toPostItem(p, me.id));
+  return okData(res, savedPosts);
 });
 
 // POST /api/users/:postId/savepost

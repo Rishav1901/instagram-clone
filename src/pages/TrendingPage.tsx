@@ -103,8 +103,10 @@ const TrendingPage: React.FC = () => {
   const sortedTags = useMemo(() => {
     if (sort !== 'popular') return [...tags];
     return [...tags].sort((a, b) => {
-      const parse = (c: string) =>
-        parseFloat(c) * (c.toLowerCase().endsWith('k') ? 1000 : c.toLowerCase().endsWith('m') ? 1_000_000 : 1);
+      const parse = (c: string) => {
+        if (!c) return 0;
+        return parseFloat(c) * (c.toLowerCase().endsWith('k') ? 1000 : c.toLowerCase().endsWith('m') ? 1_000_000 : 1);
+      };
       return parse(b.count) - parse(a.count);
     });
   }, [tags, sort]);

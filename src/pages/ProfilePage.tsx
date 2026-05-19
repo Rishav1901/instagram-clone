@@ -1,28 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FaThLarge, FaPlay, FaBookmark, FaHeart, FaRegComment, FaCog } from 'react-icons/fa';
+import { FaThLarge, FaBookmark, FaHeart, FaRegComment, FaCog } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import { postApi } from '../api/postApi';
 import { followApi } from '../api/followApi';
 import api from '../api/axiosConfig';
 import FollowButton from '../components/user/FollowButton';
+import CommentModal from '../components/post/CommentModal';
 import { Routes as R } from '../constants/routes';
 import { UserProfile } from '../types/auth';
 import { PostItem } from '../types/post';
 
-type TabKey = 'posts' | 'reels' | 'saved';
+type TabKey = 'posts' | 'saved';
 
 const ProfilePage: React.FC = () => {
   const [searchParams]       = useSearchParams();
   const { user: currentUser, openCreatePost } = useAuth();
 
   const [userPosts,     setUserPosts]     = useState<PostItem[]>([]);
+  const [savedPosts,    setSavedPosts]    = useState<PostItem[]>([]);
   const [postsLoading,  setPostsLoading]  = useState(false);
   const [viewedUser,    setViewedUser]    = useState<UserProfile | null>(null);
   const [viewedLoading, setViewedLoading] = useState(false);
   const [isFollowing,   setIsFollowing]   = useState(false);
   const [followerDelta, setFollowerDelta] = useState(0);
   const [tab,           setTab]           = useState<TabKey>('posts');
+  const [selectedPost,  setSelectedPost]  = useState<PostItem | null>(null);
 
   const viewingUsername = searchParams.get('u');
   const isOwnProfile    = !viewingUsername || viewingUsername === currentUser?.username;
@@ -62,6 +65,16 @@ const ProfilePage: React.FC = () => {
     }
   }, [isOwnProfile, viewedUser?.id]);
 
+  // Fetch saved posts when the Saved tab is opened (only for own profile)
+  useEffect(() => {
+    if (tab !== 'saved' || !isOwnProfile) return;
+    setPostsLoading(true);
+    postApi.getSavedPosts()
+      .then((r) => setSavedPosts((r.data as any)?.data ?? []))
+      .catch(() => setSavedPosts([]))
+      .finally(() => setPostsLoading(false));
+  }, [tab, isOwnProfile]);
+
   const handleFollowToggle = (nowFollowing: boolean) => {
     setIsFollowing(nowFollowing);
     setFollowerDelta((d) => d + (nowFollowing ? 1 : -1));
@@ -92,9 +105,10 @@ const ProfilePage: React.FC = () => {
   }
 
   const displayUser = profileUser ?? currentUser;
-  const posts       = tab === 'posts' ? userPosts : [];
+  const posts       = tab === 'saved' ? savedPosts : userPosts;
 
   return (
+    <>
     <div className="ig-profile-page">
 
       {/* ── Profile header ── */}
@@ -173,8 +187,7 @@ const ProfilePage: React.FC = () => {
       {/* ── Tab navigation ── */}
       <div className="ig-profile-tabs">
         {([
-          { key: 'posts', icon: <FaThLarge />, label: 'Posts'  },
-          { key: 'reels', icon: <FaPlay />,    label: 'Reels'  },
+          { key: 'posts', icon: <FaThLarge />,  label: 'Posts' },
           { key: 'saved', icon: <FaBookmark />, label: 'Saved' },
         ] as { key: TabKey; icon: React.ReactNode; label: string }[]).map(({ key, icon, label }) => (
           <button
@@ -198,7 +211,12 @@ const ProfilePage: React.FC = () => {
       ) : posts.length > 0 ? (
         <div className="ig-post-grid">
           {posts.map((post) => (
-            <div key={post.id} className="ig-grid-item">
+            <div
+              key={post.id}
+              className="ig-grid-item"
+              style={{ cursor: 'pointer' }}
+              onClick={() => setSelectedPost(post)}
+            >
               <img src={post.image} alt="" loading="lazy" />
               <div className="ig-grid-overlay">
                 <span className="ig-grid-stat"><FaHeart /> {post.likes.toLocaleString()}</span>
@@ -210,7 +228,7 @@ const ProfilePage: React.FC = () => {
       ) : (
         <div className="ig-empty" style={{ minHeight: 200 }}>
           <p className="ig-empty-title">
-            {tab === 'posts' ? 'No posts yet' : tab === 'reels' ? 'No reels yet' : 'No saved posts'}
+            {tab === 'posts' ? 'No posts yet' : 'No saved posts'}
           </p>
           {isOwnProfile && tab === 'posts' && (
             <p className="ig-empty-desc">Share your first photo or video.</p>
@@ -218,6 +236,19 @@ const ProfilePage: React.FC = () => {
         </div>
       )}
     </div>
+
+      {selectedPost && (
+        <CommentModal
+          post={selectedPost}
+          onClose={() => setSelectedPost(null)}
+          onCommentAdded={() =>
+            setUserPosts((prev) =>
+              prev.map((p) => p.id === selectedPost.id ? { ...p, comments: p.comments + 1 } : p)
+            )
+          }
+        />
+      )}
+    </>
   );
 };
 

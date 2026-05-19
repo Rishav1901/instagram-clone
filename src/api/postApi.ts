@@ -64,4 +64,7 @@ export const postApi = {
 
   getComments: (postId: string) =>
     api.get<any[]>(`/posts/${postId}/comment`),
+
+  getSavedPosts: () =>
+    api.get<ApiResponse<PostItem[]>>('/users/saved'),
 };
